@@ -1,0 +1,9 @@
+{
+  "name": "book-bag",
+  "productName": "Book Bag",
+  "version": "1.0.0",
+  "description": "Book Bag - a digital school bag for Junior Cycle textbooks",
+  "main": "main.js",
+  "scripts": { "start": "electron ." },
+  "devDependencies": { "electron": "33.4.11" }
+}

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Book Bag</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self' blob:; connect-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="splash"><div class="splash-inner"><div class="splash-logo" id="splashLogo"></div><h1 id="splashTitle">Book Bag</h1><div class="splash-bar"><span></span></div></div></div>
+
+  <header id="topbar">
+    <button class="icon-btn" id="menuBtn" title="Menu"></button>
+    <div class="brand"><span class="brand-logo" id="brandLogo"></span><span id="brandName">Book Bag</span></div>
+    <div class="search"><span id="searchIcon"></span><input id="search" type="search" placeholder="Search books" autocomplete="off"></div>
+    <button class="icon-btn" id="addBtn" title="Add books"></button>
+    <button class="icon-btn" id="topSettings" title="Settings"></button>
+  </header>
+
+  <div id="shell">
+    <nav id="sidebar"></nav>
+    <main id="main"></main>
+  </div>
+
+  <div id="dropHint">Drop PDF books here to add them to your Book Bag</div>
+
+  <section id="reader" hidden>
+    <div class="reader-bar">
+      <button class="icon-btn" id="rBack" title="Back to library (Esc)"></button>
+      <div class="reader-title" id="rTitle"></div>
+      <div class="pager">
+        <button class="icon-btn" id="rPrev" title="Previous page"></button>
+        <input id="rPage" type="text" inputmode="numeric" aria-label="Page number"><span id="rOf"></span>
+        <button class="icon-btn" id="rNext" title="Next page"></button>
+      </div>
+      <div class="zoom">
+        <button class="pill" id="rZoomOut" title="Zoom out">&minus;</button>
+        <span id="rZoomLabel">100%</span>
+        <button class="pill" id="rZoomIn" title="Zoom in">+</button>
+        <button class="pill" id="rFit" title="Switch fit to page / fit to width">Fit width</button>
+      </div>
+    </div>
+    <div class="reader-stage" id="rStage"><canvas id="rCanvas"></canvas></div>
+  </section>
+
+  <div id="modalRoot"></div>
+  <div id="toast"></div>
+
+  <script src="../vendor/pdf.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
