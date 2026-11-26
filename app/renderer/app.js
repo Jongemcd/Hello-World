@@ -33,7 +33,7 @@ let view = { type: 'home', subject: null };
 let query = '';
 let sideOpen = true;
 
-const colorOf = name => (settings.colors && settings.colors[name]) || Art.accent(name);
+const colorOf = name => (settings.colors && settings.colors[name]) || Art.accent(name, (settings.banners || {})[name]);
 const displayTitle = () => {
   const n = (settings.userName || '').trim(), a = settings.appName || 'Book Bag';
   if (!n) return a;
@@ -151,7 +151,7 @@ function render() {
     return;
   }
   const first = (settings.userName || '').trim();
-  const bannerHTML = view.type === 'subject' ? Art.banner(view.subject, esc(view.subject), `${(subjects[0].books.length + subjects[0].links.length)} book${subjects[0].books.length + subjects[0].links.length === 1 ? '' : 's'} in your Book Bag`)
+  const bannerHTML = view.type === 'subject' ? Art.banner(view.subject, esc(view.subject), `${(subjects[0].books.length + subjects[0].links.length)} book${subjects[0].books.length + subjects[0].links.length === 1 ? '' : 's'} in your Book Bag`, (settings.banners || {})[view.subject])
     : (query ? '' : Art.banner('', first ? `Welcome back, ${esc(first)}!` : 'Your Library', 'Pick a book and start reading'));
   main.innerHTML = bannerHTML + subjects.map(s => `<section class="panel">
     <div class="panel-head"><h2 class="${view.type === 'home' ? 'sub-link' : ''}" data-goto="${esc(s.name)}">${view.type === 'subject' ? 'Books &amp; flipbooks' : esc(s.name)}</h2>
@@ -331,10 +331,12 @@ function renderSettings(main) {
     <span class="dot" style="color:${colorOf(s.name)}">${esc(s.name[0].toUpperCase())}</span>
     <input class="input" value="${esc(s.name)}" maxlength="40" data-rename>
     <div class="swatches">${PALETTE.map(c => `<button class="sw ${colorOf(s.name) === c ? 'on' : ''}" style="background:${c}" data-color="${c}" title="${c}"></button>`).join('')}</div>
+    <button class="pill" data-banner title="Choose the graphic for this subject">Graphic</button>
     <span style="color:var(--muted);width:60px;font-size:12px">${s.books.length} book${s.books.length === 1 ? '' : 's'}</span>
     <button class="icon-btn" data-del title="Delete subject">${icon('trash')}</button></div>`).join('');
   list.onclick = async e => {
     const row = e.target.closest('.subj-row'); if (!row) return; const name = row.dataset.s;
+    if (e.target.closest('[data-banner]')) return pickGraphic(name);
     const sw = e.target.closest('[data-color]');
     if (sw) { settings = await bb.saveSettings({ colors: { [name]: sw.dataset.color } }); render(); }
     if (e.target.closest('[data-del]')) {
@@ -347,6 +349,33 @@ function renderSettings(main) {
     try { await bb.renameSubject(old, e.target.value); toast('Subject renamed'); } catch (er) { toast(errText(er)); }
     await load();
   };
+}
+function fileToDataURL(file, maxW = 1000) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const k = Math.min(1, maxW / img.width), c = document.createElement('canvas'); c.width = img.width * k; c.height = img.height * k;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg', 0.85)); };
+    img.onerror = () => rej(new Error('That file is not a picture')); img.src = url;
+  });
+}
+async function pickGraphic(name) {
+  const cur = (settings.banners || {})[name] || {};
+  const v = await ask({
+    title: 'Subject graphic', text: `Choose the banner picture for <b>${esc(name)}</b>.`, ok: 'Save',
+    body: `<div class="field"><label>Built-in illustration</label><select class="input" name="sc">
+        ${cur.image ? '<option value="__keep__">Keep my own picture</option>' : ''}<option value="">Automatic (match the subject name)</option>
+        ${Art.list().map(([k, l]) => `<option value="${k}" ${cur.scene === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
+      <div class="field"><label>Or upload your own picture (this wins over the list)</label><input class="input" type="file" name="img" accept="image/*" style="padding:10px;height:auto"></div>`,
+    collect: f => ({ scene: f.sc.value, file: f.img.files[0] || null })
+  });
+  if (!v) return;
+  try {
+    let val;
+    if (v.file) val = { image: await fileToDataURL(v.file) };
+    else if (v.scene === '__keep__') return;
+    else val = v.scene ? { scene: v.scene } : null;
+    settings = await bb.saveSettings({ banners: { [name]: val } }); toast('Graphic saved'); render();
+  } catch (e) { toast(errText(e)); }
 }
 async function load() { settings = await bb.getSettings(); lib = await bb.listLibrary(); render(); }
 

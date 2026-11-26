@@ -56,7 +56,8 @@ const Art = (() => {
       `<g fill="#0277bd"><ellipse cx="120" cy="140" rx="24" ry="17"/><rect x="138" y="40" width="9" height="100"/><path d="M147 40c24 4 30 20 24 44-6-16-14-22-24-24z"/></g>` + `<g fill="#e8005f"><ellipse cx="230" cy="124" rx="20" ry="14"/><rect x="246" y="52" width="8" height="72"/><ellipse cx="300" cy="136" rx="20" ry="14"/><rect x="316" y="64" width="8" height="72"/><polygon points="246,52 324,64 324,78 246,66"/></g>` + star(380, 50, 14, '#81d4fa') + dot(40, 50, 8, '#4fc3f7') },
     default: { bg: '#e8f0fe', ink: '#174ea6', accent: '#1a73e8', art: () => bookStack(210, 172) + `<g transform="rotate(30 340 100)"><rect x="332" y="30" width="16" height="100" rx="3" fill="#ffd54f"/><polygon points="332,130 348,130 340,152" fill="#ffe0b2"/><rect x="332" y="22" width="16" height="12" rx="3" fill="#ef9a9a"/></g>` + globe(110, 100, 40, '#4dd0c4', '#66bb6a', '#e6a700') + star(380, 40, 14, '#90caf9') + dot(40, 40, 8, '#64b5f6') + dia(280, 22, 11, '#f48fb1') }
   };
-  const pick = name => {
+  const pick = (name, ov) => {
+    if (ov && ov.scene && SCENES[ov.scene]) return SCENES[ov.scene];
     const n = (name || '').toLowerCase();
     if (/hist/.test(n)) return SCENES.history;  if (/geo/.test(n)) return SCENES.geography; if (/math|maths/.test(n)) return SCENES.maths;
     if (/sci|physic|chem|bio/.test(n)) return SCENES.science; if (/irish|gaeil|gaelg/.test(n)) return SCENES.irish; if (/engl|lit/.test(n)) return SCENES.english;
@@ -69,9 +70,13 @@ const Art = (() => {
     while (x < 1500) { const w = 26 + (i * 13) % 22, h = hs[i % hs.length]; s += `<rect x="${x}" y="${190 - h}" width="${w}" height="${h}" rx="4" fill="${ink}" opacity=".07"/>`; x += w + 6; i++; } return s; };
   return {
     theme: pick,
-    accent: name => pick(name).accent,
-    banner(name, title, sub) {
-      const t = pick(name);
+    accent: (name, ov) => pick(name, ov).accent,
+    list: () => [['history', 'History - globe & urn'], ['geography', 'Geography - mountains & compass'], ['maths', 'Maths - calculator & shapes'], ['science', 'Science - flask & atom'],
+      ['english', 'English - books & quill'], ['irish', 'Irish - shamrock'], ['business', 'Business - charts & coins'], ['cspe', 'CSPE - scales & voting'], ['languages', 'Languages - Eiffel Tower & speech bubble'],
+      ['religion', 'Religion - candle & book'], ['homeec', 'Home Economics - chef hat & apple'], ['art', 'Art - paint palette'], ['music', 'Music - notes'], ['default', 'General - books & globe']],
+    banner(name, title, sub, ov) {
+      const t = pick(name, ov);
+      if (ov && ov.image) return `<div class="banner photo" style="background:#37474f url('${ov.image}') center/cover"><div class="shade"></div><h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}</div>`;
       return `<div class="banner" style="background:${t.bg};color:${t.ink}"><svg class="shelf" viewBox="0 0 1500 190" preserveAspectRatio="xMidYMax slice" aria-hidden="true">${shelf(t.ink)}</svg>
         <h1>${title}</h1>${sub ? `<p>${sub}</p>` : ''}<svg class="scene" viewBox="0 0 420 190" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">${t.art()}</svg></div>`;
     },

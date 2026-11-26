@@ -16,6 +16,10 @@ ADDING BOOKS
     (the folder sits next to Book Bag.exe).  Click "Open Book Bag folder" in
     Settings to jump straight to it.
 
+SUBJECT GRAPHICS
+  * Settings > Subject areas > "Graphic": pick a built-in illustration or
+    upload your own picture for any subject (new ones included).
+
 ONLINE FLIPBOOKS
   * Business Studies already has the SMART Business 2nd Ed. flipbook. Click it
     to open it in its own window (needs internet). The cover picture is

@@ -15,7 +15,7 @@ const DEFAULT_SUBJECTS = ['English', 'Irish', 'Maths', 'Science', 'History', 'Ge
   'Business Studies', 'CSPE', 'French', 'Religion', 'Home Economics'];
 const DEFAULT_LINKS = [{ id: 'smart-business-2nd-ed', title: 'SMART Business 2nd Ed. - Textbook (Flipbook)', subject: 'Business Studies',
   url: 'https://digital.folens.ie/sites/default/files/bulk_upload/SMARTBusiness2ndEd/SB2_TB_FLIPBOOK/index.html' }];
-const DEFAULTS = { userName: '', appName: 'Book Bag', colors: {}, progress: {}, links: [], seededLinks: false };
+const DEFAULTS = { userName: '', appName: 'Book Bag', colors: {}, banners: {}, progress: {}, links: [], seededLinks: false };
 
 fs.mkdirSync(BOOKBAG, { recursive: true });
 fs.mkdirSync(THUMBS, { recursive: true });
@@ -101,6 +101,7 @@ ipcMain.handle('settings:save', (_e, patch) => {
   for (const k of ['userName', 'appName']) if (typeof patch[k] === 'string') s[k] = patch[k].trim().slice(0, 40);
   if (!s.appName) s.appName = 'Book Bag';
   if (patch.colors && typeof patch.colors === 'object') s.colors = { ...s.colors, ...patch.colors };
+  if (patch.banners && typeof patch.banners === 'object') { s.banners = s.banners || {}; for (const [k, v] of Object.entries(patch.banners)) { if (v === null) delete s.banners[k]; else s.banners[k] = v; } }
   return writeSettings(s);
 });
 ipcMain.handle('progress:set', (_e, rel, page) => { const s = readSettings(); s.progress[rel] = page; writeSettings(s); });
@@ -132,6 +133,7 @@ ipcMain.handle('library:renameSubject', (_e, oldName, newName) => {
   if (fs.existsSync(to)) throw new Error(`"${newName}" already exists`);
   fs.renameSync(abs(oldName), to);
   const s = readSettings();
+  if (s.banners && s.banners[oldName]) { s.banners[newName] = s.banners[oldName]; delete s.banners[oldName]; }
   if (s.colors[oldName]) { s.colors[newName] = s.colors[oldName]; delete s.colors[oldName]; }
   for (const k of Object.keys(s.progress)) if (k.startsWith(oldName + '/')) { s.progress[newName + k.slice(oldName.length)] = s.progress[k]; delete s.progress[k]; }
   writeSettings(s); return newName;
