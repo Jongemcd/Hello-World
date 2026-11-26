@@ -137,3 +137,37 @@ button{font:inherit;color:inherit;cursor:pointer}
 #rCanvas{margin:auto;background:#fff;box-shadow:var(--shadow);flex:none}
 
 @media (max-width:900px){.brand span:last-child{display:none}.zoom{display:none}}
+
+/* splash - colourful */
+#splash{position:fixed;inset:0;z-index:100;background:linear-gradient(160deg,#e8f0fe 0%,#fdeaf1 45%,#fff3d6 100%);display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .6s,transform .6s}
+#splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
+.splash-inner{position:relative;z-index:2;text-align:center;margin-top:-80px;animation:rise .8s cubic-bezier(.2,.9,.3,1.2) both}
+.splash-logo{width:92px;height:92px;margin:0 auto 18px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(26,115,232,.4);animation:pop 1.6s ease-in-out infinite}
+.splash-logo svg{width:50px;height:50px}
+#splash h1{font-size:54px;font-weight:600;margin:0 0 22px;letter-spacing:-1px;background:linear-gradient(90deg,#1a73e8,#e8005f,#ff7043,#0b8043);-webkit-background-clip:text;background-clip:text;color:transparent;padding:0 10px}
+.splash-bar{width:220px;height:8px;border-radius:8px;background:rgba(255,255,255,.8);margin:0 auto;overflow:hidden}
+.splash-bar span{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ef5350,#ffb300,#66bb6a,#42a5f5);animation:fill 2.8s ease-out forwards}
+#splashMsg{margin:14px 0 0;color:var(--muted);font-size:15px;height:20px}
+@keyframes fill{to{width:100%}}
+@keyframes pop{0%,100%{transform:scale(1) rotate(0)}50%{transform:scale(1.07) rotate(-4deg)}}
+@keyframes rise{from{opacity:0;transform:translateY(24px) scale(.94)}to{opacity:1;transform:none}}
+#splashArt{position:absolute;inset:0;z-index:1;pointer-events:none}
+.shelf-row{position:absolute;left:0;right:0;bottom:7vh;display:flex;justify-content:center;align-items:flex-end;gap:7px}
+.plank{position:absolute;left:8%;right:8%;bottom:-14px;height:14px;border-radius:7px;background:#c68a4a;box-shadow:0 6px 0 #a56d34}
+.sbook{position:relative;width:52px;height:var(--h);background:var(--c);border-radius:6px 6px 2px 2px;transform-origin:bottom center;animation:bookpop .7s cubic-bezier(.2,1.4,.4,1) both,sway 2.4s ease-in-out infinite;animation-delay:var(--d),calc(var(--d) + .8s);box-shadow:inset -8px 0 0 rgba(0,0,0,.12)}
+.sbook i{position:absolute;left:8px;right:14px;top:14px;height:5px;border-radius:3px;background:rgba(255,255,255,.85)}
+.sbook b{position:absolute;left:8px;right:22px;top:26px;height:5px;border-radius:3px;background:rgba(255,255,255,.55)}
+.sbook:nth-child(3n) {width:44px}.sbook:nth-child(4n) {width:60px}
+@keyframes bookpop{from{transform:translateY(120px) scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes sway{0%,100%{transform:rotate(0)}50%{transform:rotate(-3.5deg)}}
+.bits .bit{position:absolute;bottom:-40px;opacity:.85;animation:floatup linear infinite}
+.bits svg{width:100%;height:100%;display:block}
+@keyframes floatup{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:.9}100%{transform:translateY(-110vh) rotate(360deg);opacity:0}}
+
+/* subject banner */
+.banner{position:relative;height:190px;border-radius:16px;overflow:hidden;margin-bottom:20px}
+.banner h1{position:relative;z-index:2;margin:0;padding:26px 32px 0;font-size:44px;font-weight:400;letter-spacing:-.5px}
+.banner p{position:relative;z-index:2;margin:8px 34px 0;font-size:16px;opacity:.8}
+.banner .shelf{position:absolute;inset:0;width:100%;height:100%}
+.banner .scene{position:absolute;right:16px;bottom:0;height:100%;width:auto;max-width:70%;z-index:1}
+@media (max-width:900px){.banner h1{font-size:32px}}

@@ -33,7 +33,7 @@ let view = { type: 'home', subject: null };
 let query = '';
 let sideOpen = true;
 
-const colorOf = name => (settings.colors && settings.colors[name]) || PALETTE[hash(name) % PALETTE.length];
+const colorOf = name => (settings.colors && settings.colors[name]) || Art.accent(name);
 const displayTitle = () => {
   const n = (settings.userName || '').trim(), a = settings.appName || 'Book Bag';
   if (!n) return a;
@@ -150,8 +150,11 @@ function render() {
     const a = $('#emptyAdd'); if (a) a.onclick = () => addBooksFlow();
     return;
   }
-  main.innerHTML = subjects.map(s => `<section class="panel">
-    <div class="panel-head"><h2 class="${view.type === 'home' ? 'sub-link' : ''}" data-goto="${esc(s.name)}">${esc(s.name)}</h2>
+  const first = (settings.userName || '').trim();
+  const bannerHTML = view.type === 'subject' ? Art.banner(view.subject, esc(view.subject), `${(subjects[0].books.length + subjects[0].links.length)} book${subjects[0].books.length + subjects[0].links.length === 1 ? '' : 's'} in your Book Bag`)
+    : (query ? '' : Art.banner('', first ? `Welcome back, ${esc(first)}!` : 'Your Library', 'Pick a book and start reading'));
+  main.innerHTML = bannerHTML + subjects.map(s => `<section class="panel">
+    <div class="panel-head"><h2 class="${view.type === 'home' ? 'sub-link' : ''}" data-goto="${esc(s.name)}">${view.type === 'subject' ? 'Books &amp; flipbooks' : esc(s.name)}</h2>
       <button class="link-btn" data-addlink="${esc(s.name)}">+ Add flipbook link</button><button class="link-btn" data-addto="${esc(s.name)}">+ Add book</button></div>
     ${s.books.length || s.links.length ? `<div class="grid">${s.books.map(cardHTML).join('')}${s.links.map(linkCardHTML).join('')}</div>` :
       `<div class="empty" style="padding:28px"><p style="margin:0">No books in ${esc(s.name)} yet.</p></div>`}</section>`).join('');
@@ -422,6 +425,9 @@ function wireReader() {
 // ---------- boot ----------
 async function boot() {
   renderChrome(); wireReader();
+  $('#splashArt').innerHTML = Art.splash();
+  const msgs = ['Packing your bag\u2026', 'Sharpening pencils\u2026', 'Finding your books\u2026', 'Ready to read!'];
+  msgs.forEach((m, i) => setTimeout(() => { const e = $('#splashMsg'); if (e) e.textContent = m; }, i * 800));
   $('#menuBtn').onclick = () => { sideOpen = !sideOpen; renderSidebar(); };
   $('#addBtn').onclick = e => {
     e.stopPropagation(); closeMenu(); const r = e.currentTarget.getBoundingClientRect(), m = document.createElement('div'); m.className = 'menu';
@@ -449,6 +455,6 @@ async function boot() {
 
   await load();
   const sp = $('#splash');
-  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 600); }, 2300);
+  setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 600); }, 3300);
 }
 boot();
