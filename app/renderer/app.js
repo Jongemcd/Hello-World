@@ -16,6 +16,7 @@ const P = {
   folder: 'M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z',
   book: 'M21 5c-1.11-.35-2.33-.5-3.5-.5-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5S2.45 4.9 1 6v14.65c0 .25.25.5.5.5.1 0 .15-.05.25-.05C3.1 20.45 5.05 20 6.5 20c1.95 0 4.05.4 5.5 1.5 1.35-.85 3.8-1.5 5.5-1.5 1.65 0 3.35.3 4.75 1.05.1.05.15.05.25.05.25 0 .5-.25.5-.5V6c-.6-.45-1.25-.75-2-1zm0 13.5c-1.1-.35-2.3-.5-3.5-.5-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5 1.2 0 2.4.15 3.5.5v11.5z',
   expand: 'M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z',
+  link: 'M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z',
   trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z'
 };
 const icon = n => `<svg viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
@@ -85,7 +86,8 @@ function brand() {
 }
 
 function renderSidebar() {
-  const total = lib.subjects.reduce((n, s) => n + s.books.length, 0);
+  const lc = s => (lib.links || []).filter(l => l.subject === s).length;
+  const total = lib.subjects.reduce((n, s) => n + s.books.length + lc(s.name), 0);
   const sb = $('#sidebar');
   sb.classList.toggle('closed', !sideOpen);
   sb.innerHTML = `
@@ -93,7 +95,7 @@ function renderSidebar() {
     <div class="nav-sep"></div>
     <div class="nav-head">${icon('expand')}<span>Subjects</span></div>
     ${lib.subjects.map(s => `<button class="nav-item ${view.type === 'subject' && view.subject === s.name ? 'active' : ''}" data-subject="${esc(s.name)}">
-      <span class="dot" style="${view.type === 'subject' && view.subject === s.name ? '' : ''}color:${colorOf(s.name)}">${esc(s.name[0].toUpperCase())}</span><span class="nm">${esc(s.name)}</span><span class="count">${s.books.length || ''}</span></button>`).join('')}
+      <span class="dot" style="${view.type === 'subject' && view.subject === s.name ? '' : ''}color:${colorOf(s.name)}">${esc(s.name[0].toUpperCase())}</span><span class="nm">${esc(s.name)}</span><span class="count">${s.books.length + lc(s.name) || ''}</span></button>`).join('')}
     <div class="nav-sep"></div>
     <button class="nav-item ${view.type === 'settings' ? 'active' : ''}" data-nav="settings">${icon('settings')}<span class="nm">Settings</span></button>`;
   sb.onclick = e => {
@@ -119,38 +121,55 @@ function cardHTML(b) {
   </div>`;
 }
 
+function linkCardHTML(l) {
+  let host = ''; try { host = new URL(l.url).hostname; } catch {}
+  return `<div class="card" data-link="${esc(l.id)}">
+    <div class="card-head" style="background:${colorOf(l.subject)}">
+      <div class="card-title" title="${esc(l.title)}">${esc(l.title)}</div><div class="card-sub">${esc(l.subject)}</div>
+      <div class="cover" data-linkcover="${esc(l.id)}">${icon('link')}</div>
+    </div>
+    <div class="card-body"><span><b>Online flipbook</b></span><span>${esc(host)}</span></div>
+    <div class="card-foot"><button class="icon-btn" data-act="open" title="Open flipbook">${icon('link')}</button><button class="icon-btn" data-act="more" title="More">${icon('more')}</button></div>
+  </div>`;
+}
+
 function render() {
   brand(); renderSidebar();
   const main = $('#main');
   if (view.type === 'settings') return renderSettings(main);
   let subjects = view.type === 'subject' ? lib.subjects.filter(s => s.name === view.subject) : lib.subjects;
   if (view.type === 'subject' && !subjects.length) { view = { type: 'home' }; return render(); }
-  subjects = subjects.map(s => ({ ...s, books: s.books.filter(matches) }));
+  subjects = subjects.map(s => ({ ...s, books: s.books.filter(matches), links: (lib.links || []).filter(l => l.subject === s.name && matches({ title: l.title, subject: l.subject })) }));
   const showEmptySubject = view.type === 'subject' && !query;
-  subjects = subjects.filter(s => s.books.length || showEmptySubject);
+  subjects = subjects.filter(s => s.books.length || s.links.length || showEmptySubject);
   if (!subjects.length) {
     main.innerHTML = `<div class="panel"><div class="empty"><div class="big">${icon('book')}</div>
       <h3>${query ? 'No books match your search' : 'Your Book Bag is empty'}</h3>
-      <p>${query ? 'Try a different word.' : 'Add the PDF copies of your school books to get started.'}</p>
+      <p>${query ? 'Try a different word.' : 'Add the PDF copies of your school books, or a link to an online flipbook, to get started.'}</p>
       ${query ? '' : '<button class="btn" id="emptyAdd">Add books</button>'}</div></div>`;
     const a = $('#emptyAdd'); if (a) a.onclick = () => addBooksFlow();
     return;
   }
   main.innerHTML = subjects.map(s => `<section class="panel">
     <div class="panel-head"><h2 class="${view.type === 'home' ? 'sub-link' : ''}" data-goto="${esc(s.name)}">${esc(s.name)}</h2>
-      <button class="link-btn" data-addto="${esc(s.name)}">+ Add book</button></div>
-    ${s.books.length ? `<div class="grid">${s.books.map(cardHTML).join('')}</div>` :
+      <button class="link-btn" data-addlink="${esc(s.name)}">+ Add flipbook link</button><button class="link-btn" data-addto="${esc(s.name)}">+ Add book</button></div>
+    ${s.books.length || s.links.length ? `<div class="grid">${s.books.map(cardHTML).join('')}${s.links.map(linkCardHTML).join('')}</div>` :
       `<div class="empty" style="padding:28px"><p style="margin:0">No books in ${esc(s.name)} yet.</p></div>`}</section>`).join('');
   main.onclick = e => {
     const g = e.target.closest('[data-goto]'); if (g && view.type === 'home') return go({ type: 'subject', subject: g.dataset.goto });
     const a = e.target.closest('[data-addto]'); if (a) return addBooksFlow(a.dataset.addto);
+    const al = e.target.closest('[data-addlink]'); if (al) return addLinkFlow(al.dataset.addlink);
     const card = e.target.closest('.card'); if (!card) return;
+    if (card.dataset.link) {
+      const l = lib.links.find(x => x.id === card.dataset.link), act = e.target.closest('[data-act]');
+      return act && act.dataset.act === 'more' ? linkMenu(act, l) : bb.openLink(l.url);
+    }
     const book = findBook(card.dataset.id);
     const act = e.target.closest('[data-act]');
     if (act && act.dataset.act === 'more') return bookMenu(act, book);
     openBook(book);
   };
-  loadCovers();
+  loadCovers(); loadLinkCovers();
 }
 const findBook = id => lib.subjects.flatMap(s => s.books).find(b => b.id === id);
 
@@ -178,6 +197,48 @@ function loadCovers() {
       } catch (err) { /* keep placeholder icon */ }
     });
   });
+}
+
+function loadLinkCovers() {
+  document.querySelectorAll('[data-linkcover]').forEach(el => {
+    const id = el.dataset.linkcover, l = lib.links.find(x => x.id === id);
+    coverQueue = coverQueue.then(async () => {
+      if (!l || !document.body.contains(el)) return;
+      let url = await bb.getLinkThumb(id);
+      if (!url && !linkTried.has(id)) { linkTried.add(id); url = await bb.captureLink(id, l.url); }
+      if (url && document.body.contains(el)) el.innerHTML = `<img alt="" src="${url}">`;
+    });
+  });
+}
+const linkTried = new Set();
+function linkMenu(anchor, l) {
+  closeMenu();
+  const r = anchor.getBoundingClientRect(), m = document.createElement('div'); m.className = 'menu';
+  m.innerHTML = '<button data-m="open">Open flipbook</button><button data-m="img">Choose cover image&hellip;</button><button data-m="cap">Refresh cover from website</button><button data-m="move">Move to subject&hellip;</button><button data-m="remove">Remove link</button>';
+  m.style.left = Math.min(r.left, innerWidth - 220) + 'px'; m.style.top = Math.max(8, r.top - 190) + 'px';
+  document.body.appendChild(m);
+  m.onclick = async e => {
+    const k = e.target.dataset.m; closeMenu();
+    if (k === 'open') bb.openLink(l.url);
+    if (k === 'img') { if (await bb.pickLinkImage(l.id)) render(); }
+    if (k === 'cap') { toast('Capturing cover… this takes a few seconds'); linkTried.add(l.id); const u = await bb.captureLink(l.id, l.url); toast(u ? 'Cover updated' : 'Could not capture the page (are you online?)'); render(); }
+    if (k === 'move') { const s = await chooseSubject('Move link', `Move "${esc(l.title)}" to which subject?`, l.subject); if (s && s !== l.subject) { await bb.createSubject(s); await bb.moveLink(l.id, s); await load(); } }
+    if (k === 'remove') { if (await modal({ title: 'Remove this link?', text: `"${esc(l.title)}" will be removed from your Book Bag.`, ok: 'Remove' })) { await bb.removeLink(l.id); await load(); } }
+  };
+  setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 0);
+}
+async function addLinkFlow(preselect) {
+  const v = await ask({
+    title: 'Add flipbook link', text: 'Paste the web address of an online book, e.g. a Folens digital flipbook.', ok: 'Add',
+    body: `<div class="field"><label>Title</label><input class="input" name="t" maxlength="80" placeholder="e.g. SMART Business 2nd Ed."></div>
+           <div class="field"><label>Web address</label><input class="input" name="u" placeholder="https://…"></div>` + subjectPicker(preselect || (view.type === 'subject' ? view.subject : 'Business Studies')),
+    onOpen: wirePicker,
+    validate: f => !f.u.value.trim() ? 'Please paste a web address' : !readPicker(f) ? 'Please enter a subject name' : null,
+    collect: f => ({ title: f.t.value, url: f.u.value, subject: readPicker(f) })
+  });
+  if (!v) return;
+  try { await bb.createSubject(v.subject); await bb.addLink(v); toast('Flipbook link added'); await load(); go({ type: 'subject', subject: v.subject }); }
+  catch (e) { toast(errText(e)); }
 }
 
 // ---------- menus ----------
@@ -362,7 +423,13 @@ function wireReader() {
 async function boot() {
   renderChrome(); wireReader();
   $('#menuBtn').onclick = () => { sideOpen = !sideOpen; renderSidebar(); };
-  $('#addBtn').onclick = () => addBooksFlow();
+  $('#addBtn').onclick = e => {
+    e.stopPropagation(); closeMenu(); const r = e.currentTarget.getBoundingClientRect(), m = document.createElement('div'); m.className = 'menu';
+    m.innerHTML = '<button data-m="b">Add PDF books&hellip;</button><button data-m="l">Add online flipbook link&hellip;</button>';
+    m.style.left = (r.right - 220) + 'px'; m.style.top = r.bottom + 6 + 'px'; document.body.appendChild(m);
+    m.onclick = ev => { const k = ev.target.dataset.m; closeMenu(); if (k === 'b') addBooksFlow(); if (k === 'l') addLinkFlow(); };
+    setTimeout(() => document.addEventListener('click', closeMenu, { once: true }), 0);
+  };
   $('#topSettings').onclick = () => go({ type: 'settings' });
   $('#search').oninput = e => { query = e.target.value.trim(); if (view.type === 'settings') view = { type: 'home' }; render(); };
   $('#brandName').parentElement.onclick = () => go({ type: 'home' });

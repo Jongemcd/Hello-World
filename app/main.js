@@ -13,7 +13,9 @@ const THUMBS = path.join(BASE, '.thumbs');
 
 const DEFAULT_SUBJECTS = ['English', 'Irish', 'Maths', 'Science', 'History', 'Geography',
   'Business Studies', 'CSPE', 'French', 'Religion', 'Home Economics'];
-const DEFAULTS = { userName: '', appName: 'Book Bag', colors: {}, progress: {} };
+const DEFAULT_LINKS = [{ id: 'smart-business-2nd-ed', title: 'SMART Business 2nd Ed. - Textbook (Flipbook)', subject: 'Business Studies',
+  url: 'https://digital.folens.ie/sites/default/files/bulk_upload/SMARTBusiness2ndEd/SB2_TB_FLIPBOOK/index.html' }];
+const DEFAULTS = { userName: '', appName: 'Book Bag', colors: {}, progress: {}, links: [], seededLinks: false };
 
 fs.mkdirSync(BOOKBAG, { recursive: true });
 fs.mkdirSync(THUMBS, { recursive: true });
@@ -22,8 +24,10 @@ if (!fs.existsSync(SETTINGS_FILE)) {
 }
 
 function readSettings() {
-  try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; }
-  catch { return { ...DEFAULTS }; }
+  let s;
+  try { s = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }; } catch { s = { ...DEFAULTS }; }
+  if (!s.seededLinks) { s.links = [...(s.links || []), ...DEFAULT_LINKS.filter(d => !(s.links || []).some(l => l.id === d.id))]; s.seededLinks = true; try { writeSettings(s); } catch {} }
+  return s;
 }
 function writeSettings(s) { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(s, null, 2)); return s; }
 if (!fs.existsSync(SETTINGS_FILE)) writeSettings(DEFAULTS);
@@ -62,7 +66,13 @@ function listLibrary() {
       return { name: e.name, books };
     })
     .sort((a, b) => a.name.localeCompare(b.name));
-  return { subjects, folder: BOOKBAG };
+  const links = readSettings().links || [];
+  for (const l of links) { // make sure a subject exists for every link
+    if (!subjects.some(s => s.name === l.subject)) subjects.push({ name: l.subject, books: [] });
+    fs.mkdirSync(path.join(BOOKBAG, l.subject), { recursive: true });
+  }
+  subjects.sort((a, b) => a.name.localeCompare(b.name));
+  return { subjects, links, folder: BOOKBAG };
 }
 
 const thumbPath = rel => {
@@ -141,6 +151,50 @@ ipcMain.handle('library:moveBook', (_e, rel, subject) => {
   const dest = uniqueDest(dir, path.basename(rel)); fs.renameSync(abs(rel), dest);
   const s = readSettings(); const nid = `${subject}/${path.basename(dest)}`;
   if (s.progress[rel]) { s.progress[nid] = s.progress[rel]; delete s.progress[rel]; writeSettings(s); }
+});
+// ---- web links (online flipbooks) ----
+const okUrl = u => { try { return ['http:', 'https:'].includes(new URL(u).protocol); } catch { return false; } };
+const linkThumb = id => path.join(THUMBS, 'link-' + String(id).replace(/[^\w-]/g, '') + '.txt');
+ipcMain.handle('links:add', (_e, { title, url, subject }) => {
+  url = String(url || '').trim(); if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  if (!okUrl(url)) throw new Error('That does not look like a web address');
+  subject = cleanName(subject); if (!subject) throw new Error('Please choose a subject');
+  const s = readSettings(); const id = 'l' + Date.now().toString(36);
+  s.links.push({ id, title: String(title || '').trim().slice(0, 80) || new URL(url).hostname, url, subject }); writeSettings(s); return id;
+});
+ipcMain.handle('links:remove', (_e, id) => {
+  const s = readSettings(); s.links = s.links.filter(l => l.id !== id); writeSettings(s); try { fs.unlinkSync(linkThumb(id)); } catch {}
+});
+ipcMain.handle('links:move', (_e, id, subject) => {
+  const s = readSettings(); const l = s.links.find(x => x.id === id); if (l) { l.subject = cleanName(subject) || l.subject; writeSettings(s); }
+});
+ipcMain.handle('links:open', (_e, url) => {
+  if (!okUrl(url)) return;
+  const w = new BrowserWindow({ width: 1280, height: 860, title: 'Book Bag', autoHideMenuBar: true,
+    icon: path.join(__dirname, 'renderer', 'icon.png'), webPreferences: { sandbox: true, contextIsolation: true } });
+  w.setMenuBarVisibility(false);
+  w.webContents.setWindowOpenHandler(({ url: u }) => { if (okUrl(u)) w.loadURL(u); return { action: 'deny' }; });
+  w.loadURL(url);
+});
+ipcMain.handle('links:getThumb', (_e, id) => { try { return fs.readFileSync(linkThumb(id), 'utf8'); } catch { return null; } });
+ipcMain.handle('links:capture', async (_e, id, url) => {   // screenshot the live page as a cover
+  if (!okUrl(url)) return null;
+  const w = new BrowserWindow({ show: false, width: 1100, height: 1500, webPreferences: { sandbox: true, offscreen: false } });
+  try {
+    await Promise.race([w.loadURL(url), new Promise((_r, rej) => setTimeout(() => rej(new Error('timeout')), 20000))]);
+    await new Promise(r => setTimeout(r, 4500));
+    const img = await w.webContents.capturePage();
+    const jpg = img.resize({ width: 300 }).toJPEG(80);
+    const data = 'data:image/jpeg;base64,' + jpg.toString('base64');
+    fs.writeFileSync(linkThumb(id), data); return data;
+  } catch { return null; } finally { if (!w.isDestroyed()) w.destroy(); }
+});
+ipcMain.handle('links:pickImage', async (_e, id) => {
+  const r = await dialog.showOpenDialog(win, { title: 'Choose a cover image', properties: ['openFile'], filters: [{ name: 'Images', extensions: ['png', 'jpg', 'jpeg', 'webp'] }] });
+  if (r.canceled) return null;
+  const f = r.filePaths[0], ext = path.extname(f).slice(1).toLowerCase().replace('jpg', 'jpeg');
+  const data = `data:image/${ext};base64,` + fs.readFileSync(f).toString('base64');
+  fs.writeFileSync(linkThumb(id), data); return data;
 });
 ipcMain.handle('book:read', (_e, rel) => fs.readFileSync(abs(rel)));
 ipcMain.handle('thumb:get', (_e, rel) => {

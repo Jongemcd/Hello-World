@@ -16,5 +16,8 @@ contextBridge.exposeInMainWorld('bb', {
   readBook: id => inv('book:read', id),
   getThumb: id => inv('thumb:get', id),
   setThumb: (id, url) => inv('thumb:set', id, url),
+  addLink: l => inv('links:add', l), removeLink: id => inv('links:remove', id), moveLink: (id, s) => inv('links:move', id, s),
+  openLink: u => inv('links:open', u), getLinkThumb: id => inv('links:getThumb', id), captureLink: (id, u) => inv('links:capture', id, u),
+  pickLinkImage: id => inv('links:pickImage', id),
   pathForFile: f => webUtils.getPathForFile(f)
 });

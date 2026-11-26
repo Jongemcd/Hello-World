@@ -16,6 +16,13 @@ ADDING BOOKS
     (the folder sits next to Book Bag.exe).  Click "Open Book Bag folder" in
     Settings to jump straight to it.
 
+ONLINE FLIPBOOKS
+  * Business Studies already has the SMART Business 2nd Ed. flipbook. Click it
+    to open it in its own window (needs internet). The cover picture is
+    captured from the website the first time; use the card menu (3 dots) to
+    choose your own image or refresh it.
+  * Add more with "+ Add flipbook link" in any subject.
+
 READING
   * Click a book -> type the page you want (default 1) -> Enter.
     Cancel takes you back to the library.
