@@ -65,6 +65,13 @@
   select:disabled{opacity:.5;}
   .row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
   @media (max-width:640px){.row{grid-template-columns:1fr;}}
+  .collapse-btn{
+    margin-left:auto;padding:4px 12px;font-size:.85rem;line-height:1;
+    background:transparent;border:1px solid #2a6b46;color:var(--gold);border-radius:8px;
+  }
+  .collapse-btn:hover{background:#123c27;}
+  .card.collapsed h2{margin-bottom:0;}
+  .card.collapsed #mappingBody{display:none;}
   .checkbox-row{display:flex;align-items:center;gap:8px;margin-top:14px;}
   .checkbox-row input{width:auto;}
   .checkbox-row label{margin:0;color:var(--text);font-size:.85rem;}
@@ -94,8 +101,11 @@
     border:1px solid var(--card-border);
   }
   .prize-remaining{color:var(--text-dim);font-size:.8rem;margin-bottom:6px;}
-  .prize-current{font-size:1.5rem;color:var(--gold);font-weight:700;margin:0 6px;white-space:nowrap;}
-  .draw-actions{justify-content:flex-start;align-items:center;margin-top:8px;}
+  .prize-current{font-size:2rem;color:var(--gold);font-weight:700;margin:0 6px;white-space:nowrap;}
+  .draw-actions{justify-content:center;align-items:center;gap:22px;margin-top:14px;}
+  .btn-big{font-size:1.5rem;padding:22px 44px;border-radius:14px;min-width:300px;}
+  .header-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;}
+  .btn-small{font-size:.78rem;padding:6px 12px;font-weight:500;}
   .winner-block{text-align:center;}
   .winner-prize{font-size:.6em;font-weight:700;color:var(--gold);-webkit-text-fill-color:var(--gold);margin-top:6px;animation:pop .45s ease;}
   .reveal-box{
@@ -153,8 +163,11 @@
 
   <!-- STEP 2: Mapping -->
   <div class="card hidden" id="card-mapping">
-    <h2><span class="step-num">2</span> Confirm participants &amp; prizes</h2>
+    <h2><span class="step-num">2</span> Confirm participants &amp; prizes
+      <button type="button" class="collapse-btn" id="btnCollapseMapping" aria-expanded="true" aria-controls="mappingBody" title="Minimise / expand this section">▲</button>
+    </h2>
 
+    <div id="mappingBody">
     <div class="row">
       <div>
         <label for="peopleSheet">Participants sheet</label>
@@ -174,11 +187,6 @@
       </div>
     </div>
 
-    <div class="checkbox-row">
-      <input type="checkbox" id="reverseOrder">
-      <label for="reverseOrder">Save the biggest prize for last (reverse the draw order)</label>
-    </div>
-
     <div style="max-width:320px;">
       <label for="highThreshold">High-prize threshold (&euro;) <span class="muted" style="font-size:.75rem;">&mdash; prizes at or above this value are pre-selected from the full population</span></label>
       <input type="number" id="highThreshold" value="1500" min="0" step="100">
@@ -189,19 +197,23 @@
     <div class="actions">
       <button class="btn-primary" id="btnBuildDraw">Build the draw</button>
     </div>
+    </div>
   </div>
 
   <!-- STEP 3: Draw -->
   <div class="card hidden" id="card-draw">
-    <h2><span class="step-num">3</span> Run the draw</h2>
+    <h2><span class="step-num">3</span> Run the draw
+      <span class="header-actions">
+        <button class="btn-ghost btn-small" id="btnRestart">Start over</button>
+        <button class="btn-ghost btn-small" id="btnRepull" title="Only available before the first prize is drawn">🔄 Re-pull high winners</button>
+      </span>
+    </h2>
     <div class="stage">
       <div class="prize-remaining" id="prizeRemaining"></div>
       <div class="reveal-box" id="revealBox">&nbsp;</div>
       <div class="actions draw-actions">
-        <button class="btn-primary" id="btnDrawNext">🎅 Draw next winner</button>
+        <button class="btn-primary btn-big" id="btnDrawNext">🎅 Draw next winner</button>
         <div class="prize-current" id="prizeCurrent">&nbsp;</div>
-        <button class="btn-ghost" id="btnRestart">Start over</button>
-        <button class="btn-ghost" id="btnRepull" title="Only available before the first prize is drawn">🔄 Re-pull high winners</button>
       </div>
     </div>
 
@@ -319,9 +331,9 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     prizeSheet: document.getElementById('prizeSheet'),
     prizeNameCol: document.getElementById('prizeNameCol'),
     prizeOrderCol: document.getElementById('prizeOrderCol'),
-    reverseOrder: document.getElementById('reverseOrder'),
     mappingSummary: document.getElementById('mappingSummary'),
     btnBuildDraw: document.getElementById('btnBuildDraw'),
+    btnCollapseMapping: document.getElementById('btnCollapseMapping'),
     prizeRemaining: document.getElementById('prizeRemaining'),
     prizeCurrent: document.getElementById('prizeCurrent'),
     revealBox: document.getElementById('revealBox'),
@@ -357,6 +369,15 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
     var v = prizeValue(raw);
     return v === null ? String(raw) : '€' + v.toLocaleString('en-IE');
   }
+
+  function setMappingCollapsed(collapsed){
+    el.cardMapping.classList.toggle('collapsed', collapsed);
+    el.btnCollapseMapping.textContent = collapsed ? '▼' : '▲';
+    el.btnCollapseMapping.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  }
+  el.btnCollapseMapping.addEventListener('click', function(){
+    setMappingCollapsed(!el.cardMapping.classList.contains('collapsed'));
+  });
 
   function showStatus(node, msg, kind){
     node.className = 'status ' + kind;
@@ -471,6 +492,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         refreshPrizeColumns();
         showStatus(el.uploadStatus, '✔ Loaded "'+file.name+'" — '+sheetNames.length+' sheet(s) found.', 'ok');
         el.cardMapping.classList.remove('hidden');
+        setMappingCollapsed(false);
         el.cardDraw.classList.add('hidden');
         draw = null;
       }catch(err){
@@ -532,7 +554,6 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
         p.label = prizeLabel(p.name);
         p.high = v !== null && v >= threshold;
       });
-      if(el.reverseOrder.checked) prizes.reverse();
 
       if(people.length === 0){
         showStatus(el.mappingSummary, 'No participant names were found in that column.', 'err');
@@ -568,6 +589,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 
       preselectHigh();
       el.showHigh.checked = false;
+      setMappingCollapsed(true);
       el.cardDraw.classList.remove('hidden');
       el.resultsWrap.classList.add('hidden');
       el.resultsTable.innerHTML = '';
