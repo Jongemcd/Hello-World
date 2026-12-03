@@ -445,7 +445,7 @@ break;case"<bookViews":;case"<bookViews>":;case"</bookViews>":break;case"<workbo
 
   function refreshPeopleColumns(){
     var res = populateColumnSelects(el.peopleSheet.value, el.peopleNameCol);
-    el.peopleNameCol.value = guessColumn(res.headers, ['combined','name','participant','entry']);
+    el.peopleNameCol.value = guessColumn(res.headers, ['concat','combined','name','participant','entry']);
 
     var empOpts = [{value:'__none__', label:'(none)'}].concat(res.opts);
     fillSelect(el.peopleEmpCol, empOpts, null);
